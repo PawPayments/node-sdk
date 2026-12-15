@@ -1,4 +1,4 @@
-import { BaseResource } from "./_base.js";
+import { BaseResource, segment } from "./_base.js";
 import type {
   BatchPayoutItem,
   CreatePayoutParams,
@@ -72,7 +72,7 @@ export class PayoutsResource extends BaseResource {
   get(payoutId: string): Promise<Payout> {
     return this.client.request<Payout>({
       method: "GET",
-      path: `/api/v2/payouts/${encodeURIComponent(payoutId)}`,
+      path: `/api/v2/payouts/${segment(payoutId)}`,
     });
   }
 

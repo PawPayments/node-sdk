@@ -1,4 +1,4 @@
-import { BaseResource } from "./_base.js";
+import { BaseResource, segment } from "./_base.js";
 import type {
   CreatePermanentParams,
   ListResult,
@@ -36,7 +36,7 @@ export class PermanentResource extends BaseResource {
   get(addressId: string): Promise<PermanentAddress> {
     return this.client.request<PermanentAddress>({
       method: "GET",
-      path: `/api/v2/permanent/${encodeURIComponent(addressId)}`,
+      path: `/api/v2/permanent/${segment(addressId)}`,
     });
   }
 
@@ -51,7 +51,7 @@ export class PermanentResource extends BaseResource {
   deactivate(addressId: string): Promise<PermanentDeactivated> {
     return this.client.request<PermanentDeactivated>({
       method: "DELETE",
-      path: `/api/v2/permanent/${encodeURIComponent(addressId)}`,
+      path: `/api/v2/permanent/${segment(addressId)}`,
     });
   }
 }

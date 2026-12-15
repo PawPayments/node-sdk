@@ -1,4 +1,4 @@
-import { BaseResource } from "./_base.js";
+import { BaseResource, segment } from "./_base.js";
 import type {
   CreateInvoiceParams,
   InvoiceListParams,
@@ -63,7 +63,7 @@ export class InvoicesResource extends BaseResource {
   get(orderId: string): Promise<Invoice> {
     return this.client.request<Invoice>({
       method: "GET",
-      path: `/api/v2/invoices/${encodeURIComponent(orderId)}`,
+      path: `/api/v2/invoices/${segment(orderId)}`,
     });
   }
 
@@ -78,7 +78,7 @@ export class InvoicesResource extends BaseResource {
   notify(orderId: string): Promise<NotifyQueued> {
     return this.client.request<NotifyQueued>({
       method: "POST",
-      path: `/api/v2/invoices/${encodeURIComponent(orderId)}/notify`,
+      path: `/api/v2/invoices/${segment(orderId)}/notify`,
     });
   }
 }

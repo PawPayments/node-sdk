@@ -111,7 +111,9 @@ export class PawPayments {
     };
     if (options?.uniqId) headers["x-uniq-id"] = options.uniqId;
 
-    const init: RequestInit = { method: spec.method, headers };
+    // Never follow redirects: fetch keeps custom headers such as x-api-key
+    // when the Location names another host. A redirect is an error instead.
+    const init: RequestInit = { method: spec.method, headers, redirect: "manual" };
     if (spec.body !== undefined && spec.body !== null) {
       init.body = JSON.stringify(spec.body);
       headers["Content-Type"] = "application/json";
@@ -140,6 +142,14 @@ export class PawPayments {
       );
     } finally {
       clearTimeout(timer);
+    }
+
+    if (response.type === "opaqueredirect" || (response.status >= 300 && response.status < 400)) {
+      throw new PawPaymentsApiError(
+        `Unexpected redirect (HTTP ${response.status})`,
+        "UNEXPECTED_REDIRECT",
+        response.status,
+      );
     }
 
     const text = await response.text();
