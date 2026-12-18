@@ -1,6 +1,6 @@
 {
   "name": "@pawpayments/sdk",
-  "version": "2.1.2",
+  "version": "2.2.0",
   "description": "Official Node.js SDK for the PawPayments Native V2 API",
   "license": "MIT",
   "homepage": "https://pawpayments.com",
@@ -24,6 +24,7 @@
     "dist",
     "src",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "engines": {
@@ -31,7 +32,7 @@
   },
   "scripts": {
     "build": "tsup",
-    "test": "vitest run --reporter=verbose tests/webhook.spec.ts tests/transport.spec.ts",
+    "test": "vitest run --reporter=verbose tests/webhook.spec.ts tests/transport.spec.ts tests/version.spec.ts",
     "test:live": "vitest run --reporter=verbose tests/live.spec.ts tests/negative.spec.ts",
     "test:all": "vitest run --reporter=verbose",
     "typecheck": "tsc --noEmit"

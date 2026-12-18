@@ -4,7 +4,9 @@ import type {
   CreatePayoutParams,
   FeeBearer,
   ListResult,
+  PayoutFiatCurrency,
   PayoutListParams,
+  PayoutQuoteParams,
   RequestOptions,
 } from "../types.js";
 
@@ -14,6 +16,8 @@ export interface Payout {
   address?: string | null;
   amount?: number | string | null;
   fiat_amount_usd?: number | string | null;
+  /** Total USD debited from your balance. */
+  debit_usd?: number | null;
   currency?: string | null;
   ref?: string | null;
   fee?: number | string | null;
@@ -35,10 +39,37 @@ export interface PayoutCreated {
   [key: string]: unknown;
 }
 
+/** The statuses a payout is stored with (the API's PAYOUT_STATUSES). */
+export type PayoutStatus = "pending" | "first_payout_review" | "processing" | "success" | "failed" | "cancelled";
+
 export interface BatchPayoutItemResult {
-  status: "pending" | "failed";
+  /** The status the item's payout is stored with: `pending`, or `first_payout_review` when it is held for review,
+   *  or a later one when the same `x-uniq-id` is answered again; `failed` with `error` and no `order_id` when the
+   *  item was not created. */
+  status: PayoutStatus;
   order_id?: string | null;
   error?: string | null;
+  /** Why the item was refused, machine-readable (e.g. `BELOW_MINIMUM`). */
+  reason?: string | null;
+  [key: string]: unknown;
+}
+
+export interface PayoutQuote {
+  asset: string;
+  amount: number;
+  fiat_currency: PayoutFiatCurrency;
+  fee_bearer: FeeBearer;
+  /** `amount` in the asset, at the current rate. */
+  asset_amount: number;
+  amount_usd: number;
+  fee_amount: number;
+  fee_usd: number;
+  /** What arrives at the address, in the asset. */
+  recipient_amount: number;
+  /** What your balance is debited, in USD. */
+  debit_usd: number;
+  min_amount?: number | null;
+  quoted_at: number;
   [key: string]: unknown;
 }
 
@@ -81,6 +112,15 @@ export class PayoutsResource extends BaseResource {
       method: "GET",
       path: "/api/v2/payouts",
       query: params as Record<string, unknown> | undefined,
+    });
+  }
+
+  /** Price a payout without creating it (no whitelisted IP needed). */
+  quote(params: PayoutQuoteParams): Promise<PayoutQuote> {
+    return this.client.request<PayoutQuote>({
+      method: "GET",
+      path: "/api/v2/payouts/quote",
+      query: params as unknown as Record<string, unknown>,
     });
   }
 

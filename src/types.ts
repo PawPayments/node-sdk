@@ -1,40 +1,50 @@
-export type FiatCurrency =
-  | "USD"
-  | "EUR"
-  | "GBP"
-  | "CAD"
-  | "AUD"
-  | "CHF"
-  | "JPY"
-  | "NZD"
-  | "SGD"
-  | "HKD"
-  | "NGN"
-  | "KRW"
-  | "ILS"
-  | "RON"
-  | "ARS"
-  | "INR"
-  | "IDR"
-  | "MXN"
-  | "MYR"
-  | "TRY"
-  | "PLN"
-  | "BRL"
-  | "THB";
+/** The `fiat_currency` values an invoice can be created in (ISO 4217, upper case). */
+export const SUPPORTED_FIATS = [
+  "USD",
+  "EUR",
+  "GBP",
+  "CAD",
+  "AUD",
+  "CHF",
+  "JPY",
+  "NZD",
+  "SGD",
+  "HKD",
+  "NGN",
+  "KRW",
+  "ILS",
+  "RON",
+  "ARS",
+  "INR",
+  "IDR",
+  "MXN",
+  "MYR",
+  "TRY",
+  "PLN",
+  "BRL",
+  "THB",
+] as const;
+export type FiatCurrency = (typeof SUPPORTED_FIATS)[number];
 export type PayoutFiatCurrency = FiatCurrency | "native";
 export type BillingType = "VARY" | "STATIC";
 export type FeeBearer = "merchant" | "client";
-export type WebhookFormat = "native_v2" | "cryptomus" | "heleket" | "nowpayments";
+export type WebhookFormat =
+  | "native_v2"
+  | "cryptomus"
+  | "heleket"
+  | "nowpayments"
+  | "coinpayments"
+  | "coinpayments_v2";
+/** Address families a permanent address can be created on (the API may not offer every one). */
 export type PermanentFamily =
+  | "tron"
   | "evm"
+  | "solana"
   | "bitcoin"
   | "litecoin"
   | "bitcoincash"
-  | "tron"
-  | "solana"
-  | "xrp"
-  | "ton";
+  | "dogecoin"
+  | "xrp";
 export type SortField = "created_at" | "amount";
 export type SortOrder = "asc" | "desc";
 export type LedgerType = "income" | "payout" | "refund";
@@ -105,31 +115,63 @@ export interface CreatePayoutParams {
   fiat_currency: PayoutFiatCurrency;
   asset: string;
   ref?: string;
-  /** Who covers the network fee. Defaults to `"merchant"`. */
+  /**
+   * Who pays the network fee; the API's default when omitted
+   * (https://docs.pawpayments.com/payouts#who-pays-fee_bearer).
+   */
   fee_bearer?: FeeBearer;
 }
 
-export interface BatchPayoutItem {
-  address: string;
+/** `GET /api/v2/payouts/quote`: a payout priced without creating it. */
+export interface PayoutQuoteParams {
+  asset: string;
   amount: number | string;
   fiat_currency: PayoutFiatCurrency;
-  asset: string;
-  ref?: string;
-  /** Who covers the network fee. Defaults to `"merchant"`. */
   fee_bearer?: FeeBearer;
+  /** With it the network fee is priced for that recipient, and the address is checked. */
+  address?: string;
 }
 
-export interface PayoutListParams {
-  page?: number;
-  per_page?: number;
-  sort?: SortField;
-  order?: SortOrder;
-  date_from?: string;
-  date_to?: string;
-  order_ids?: string[] | string;
-  status?: string;
-  asset?: string;
+/** `GET /api/v2/invoices/quote`: an invoice priced without creating it. */
+export interface InvoiceQuoteParams {
+  amount: number | string;
+  fiat_currency?: FiatCurrency;
+  /** Asset keys to price; omitted: every asset the hosted checkout offers. */
+  assets?: string[] | string;
+  fee_bearer?: FeeBearer;
+  price_modifier?: number;
 }
+
+/** `POST /api/v2/invoices/{id}/refund`, the refund of a `high_risk` payment. */
+export interface DirectRefundParams {
+  /** Where to send it; omitted: back to the address the payment came from. */
+  refund_address?: string;
+}
+
+export type SimulateStatus =
+  | "success"
+  | "partially_paid"
+  | "paid_over"
+  | "expired"
+  | "cancelled"
+  | "failed"
+  | "high_risk"
+  | "refunded";
+
+/** `POST /api/v2/invoices/{id}/simulate` (sandbox keys only). */
+export interface SimulateInvoiceParams {
+  status: SimulateStatus;
+  /** In the invoice's `fiat_currency`; omitted: a value that fits `status`. */
+  paid_amount?: number | string;
+  send_webhook?: boolean;
+  notify_url?: string;
+}
+
+/** One payout of a batch: the same fields as a single payout. */
+export type BatchPayoutItem = CreatePayoutParams;
+
+/** Payouts are listed with the same filters as invoices. */
+export type PayoutListParams = InvoiceListParams;
 
 export interface LedgerListParams {
   page?: number;
@@ -149,7 +191,7 @@ export interface CreatePermanentParams {
   user_id: string;
   /** Provide either `family` or `asset` (or both). */
   family?: PermanentFamily;
-  /** Asset ticker (e.g. `usdt_trc20`). Used to infer `family` when omitted. */
+  /** Asset key (e.g. `usdt_tron`). Used to infer `family` when omitted. */
   asset?: string;
   notify_url?: string;
   metadata?: Record<string, unknown>;

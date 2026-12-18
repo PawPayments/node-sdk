@@ -61,3 +61,41 @@ describe("path ids", () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+describe("quotes, refunds and simulation", () => {
+  it("quotes an invoice with its parameters in the query", async () => {
+    const { client, calls } = fakeClient(ok);
+    await client.invoices.quote({ amount: 50, fiat_currency: "EUR", assets: ["usdt_tron", "btc_btc"] });
+    expect(calls[0]!.init.method).toBe("GET");
+    expect(calls[0]!.url).toBe(
+      "https://api.test/api/v2/invoices/quote?amount=50&fiat_currency=EUR&assets=usdt_tron%2Cbtc_btc",
+    );
+  });
+
+  it("quotes a payout", async () => {
+    const { client, calls } = fakeClient(ok);
+    await client.payouts.quote({ asset: "usdt_tron", amount: 10, fiat_currency: "USD", fee_bearer: "merchant" });
+    expect(calls[0]!.init.method).toBe("GET");
+    expect(calls[0]!.url).toBe(
+      "https://api.test/api/v2/payouts/quote?asset=usdt_tron&amount=10&fiat_currency=USD&fee_bearer=merchant",
+    );
+  });
+
+  it("refunds to the sender with an empty object, elsewhere with the address", async () => {
+    const { client, calls } = fakeClient(ok);
+    await client.invoices.refund("a/b");
+    await client.invoices.refund("inv1", { refund_address: "TAddr" });
+    expect(calls[0]!.init.method).toBe("POST");
+    expect(calls[0]!.url).toBe("https://api.test/api/v2/invoices/a%2Fb/refund");
+    expect(calls[0]!.init.body).toBe("{}");
+    expect(calls[1]!.init.body).toBe('{"refund_address":"TAddr"}');
+  });
+
+  it("simulates a sandbox invoice", async () => {
+    const { client, calls } = fakeClient(ok);
+    await client.invoices.simulate("inv1", { status: "success" });
+    expect(calls[0]!.init.method).toBe("POST");
+    expect(calls[0]!.url).toBe("https://api.test/api/v2/invoices/inv1/simulate");
+    expect(calls[0]!.init.body).toBe('{"status":"success"}');
+  });
+});

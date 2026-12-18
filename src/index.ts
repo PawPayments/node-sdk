@@ -10,12 +10,22 @@ export * from "./types.js";
 export type { Asset } from "./resources/assets.js";
 export type { Rates } from "./resources/rates.js";
 export type { Balance } from "./resources/balance.js";
-export type { Invoice, NotifyQueued } from "./resources/invoices.js";
+export type {
+  Invoice,
+  NotifyQueued,
+  InvoiceQuote,
+  InvoiceQuoteItem,
+  InvoiceQuoteUnavailable,
+  DirectRefund,
+  SimulatedInvoice,
+} from "./resources/invoices.js";
 export type {
   Payout,
   PayoutCreated,
+  PayoutQuote,
   BatchPayoutItemResult,
   BatchPayoutResult,
+  PayoutStatus,
 } from "./resources/payouts.js";
 export type { LedgerEntry } from "./resources/ledger.js";
 export type { NotificationLog, WebhookProbeResult } from "./resources/notifications.js";

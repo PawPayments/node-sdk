@@ -13,6 +13,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The release text is the version's notes in the changelog (release-notes-sync.yml keeps them in step);
+      # taken first, so a version without notes is not published to npm either. Outside the checkout, so it is
+      # never packed.
+      - name: Release notes
+        run: sh .github/release-notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/release-notes.md"
+
       - uses: actions/setup-node@v4
         with:
           # Trusted Publishing needs npm >= 11.5.1 (Node 24 ships npm 11).
@@ -33,6 +39,6 @@ jobs:
       # same repository, in the same case.
       - run: npm publish --access public
 
-      - run: gh release create "$GITHUB_REF_NAME" --generate-notes
+      - run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/release-notes.md"
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,9 +1,78 @@
 import { createHmac } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { Webhook } from "../src/webhook.js";
 
 const apiKey = "test_api_key_abc123";
+
+interface BodyCase {
+  name: string;
+  body?: string;
+  body_base64?: string;
+}
+
+interface Vectors {
+  signature_header: string;
+  default_key: string;
+  signature: Array<BodyCase & { key?: string; signature: string; valid: boolean }>;
+  payload: Array<BodyCase & { valid: boolean }>;
+  covers_amount: Array<{
+    name: string;
+    payload: Record<string, unknown>;
+    currency: string;
+    total: unknown; // also null and booleans, which must be refused
+    covers: boolean;
+  }>;
+}
+
+// The webhook vectors all three SDKs are tested against: ci/ in the monorepo,
+// a copy next to this file in the GitHub mirror.
+function loadVectors(): Vectors {
+  for (const relative of ["../../ci/webhook-vectors.json", "./webhook-vectors.json"]) {
+    const path = fileURLToPath(new URL(relative, import.meta.url));
+    if (existsSync(path)) return JSON.parse(readFileSync(path, "utf8")) as Vectors;
+  }
+  throw new Error("webhook-vectors.json not found");
+}
+
+const vectors = loadVectors();
+
+function vectorBody(c: BodyCase): string | Buffer {
+  return c.body_base64 !== undefined ? Buffer.from(c.body_base64, "base64") : (c.body ?? "");
+}
+
+describe("shared webhook vectors", () => {
+  it("names the signature header", () => {
+    expect(Webhook.SIGNATURE_HEADER).toBe(vectors.signature_header);
+  });
+
+  describe("signature", () => {
+    for (const c of vectors.signature) {
+      it(c.name, () => {
+        expect(Webhook.verifyRawBody(vectorBody(c), c.signature, c.key ?? vectors.default_key)).toBe(c.valid);
+      });
+    }
+  });
+
+  describe("payload", () => {
+    for (const c of vectors.payload) {
+      it(c.name, () => {
+        if (c.valid) expect(typeof Webhook.parsePayload(vectorBody(c))).toBe("object");
+        else expect(() => Webhook.parsePayload(vectorBody(c))).toThrow(/not valid JSON/);
+      });
+    }
+  });
+
+  describe("coversAmount", () => {
+    for (const c of vectors.covers_amount) {
+      it(c.name, () => {
+        expect(Webhook.coversAmount(c.payload, c.currency, c.total as number | string)).toBe(c.covers);
+      });
+    }
+  });
+});
 
 function hmacHex(message: string): string {
   return createHmac("sha256", apiKey).update(message).digest("hex");

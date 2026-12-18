@@ -10,11 +10,11 @@ export interface PermanentAddress {
   user_id: string;
   family: string;
   address: string;
-  asset?: string;
-  notify_url?: string;
-  metadata?: Record<string, unknown>;
+  notify_url?: string | null;
+  metadata?: Record<string, unknown> | null;
   active: boolean;
-  created_at?: number | string;
+  created_at?: number | null;
+  deactivated_at?: number | null;
   [key: string]: unknown;
 }
 
